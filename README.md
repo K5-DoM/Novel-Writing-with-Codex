@@ -1,0 +1,166 @@
+# AI協働小説執筆環境テンプレート
+
+VSCode、git、Claude Code、CodexなどのAIエージェントを使って、小説の設定・プロット・本文を安全に育てるための作業環境です。
+
+このテンプレートの基本思想は次の一文です。
+
+> mainは環境、canonは真実、proposalは仮説、skillsは手順、subagentsは担当、reviewsは検問、decisionsは記憶。
+
+## すぐ始める
+
+zipを解凍したら、以下だけでリポジトリとして使い始められます。
+
+```bash
+cd ai-novel-workspace
+git init
+git branch -M main
+git add .
+git commit -m "Initialize AI novel workspace"
+```
+
+最初の作品を作る場合は、mainから直接本文を作らず、作品ごとのcanonブランチを作ってから初期ファイルを生成します。
+
+```bash
+git checkout -b my-novel/canon
+uv run python scripts/new_novel.py my-novel --title "仮タイトル"
+git add novels/my-novel
+git commit -m "Initialize my-novel canon"
+```
+
+未確定案を書くときは、canonからproposalブランチを切ります。
+
+```bash
+uv run python scripts/new_proposal.py my-novel storytext chapter-001-draft
+```
+
+上のコマンドは、`my-novel/canon`へ移動してから `my-novel/proposal/storytext/chapter-001-draft` を作成します。
+
+## ファイル形式
+
+- 本文: `novels/<slug>/storytexts/*.txt`
+- 設定・プロット・キャラクター・レビュー: `.md`
+- mainには作品本文や確定設定を置かない
+- mainにはこの環境、AI指示、scripts、templates、空の`novels/`だけを置く
+
+## ブランチ規則
+
+| 用途 | ブランチ名 |
+|---|---|
+| 確定した設定・本文 | `<novel-slug>/canon` |
+| 未確定の世界・法則設定 | `<novel-slug>/proposal/world/<topic>` |
+| 未確定のキャラクター設定 | `<novel-slug>/proposal/character/<topic>` |
+| 未確定のプロット | `<novel-slug>/proposal/plot/<topic>` |
+| 未確定の本文 | `<novel-slug>/proposal/storytext/<topic>` |
+| 文体実験 | `<novel-slug>/proposal/style/<topic>` |
+
+proposalは必ず`<novel-slug>/canon`から切ります。mainから直接proposalを切らないでください。
+
+## 作品ディレクトリ構成
+
+`scripts/new_novel.py`で次の構成が作られます。
+
+```text
+novels/<novel-slug>/
+├─ worlds/
+│  ├─ world-bible.md
+│  ├─ laws.md
+│  ├─ timeline.md
+│  └─ glossary.md
+├─ plots/
+│  ├─ series-outline.md
+│  ├─ arc-001.md
+│  └─ chapter-001.md
+├─ characters/
+│  └─ index.md
+├─ storytexts/
+│  └─ .gitkeep
+├─ reviews/
+│  └─ .gitkeep
+├─ decisions.md
+├─ theme.md
+├─ readertype.md
+├─ writingstyle.md
+└─ readme.md
+```
+
+## AI協働ワークフロー
+
+1. 人間またはAIが、canonブランチからproposalブランチを作る。
+2. Draft AIがproposal上で設定・プロット・本文を作る。
+3. Draft AIは、追加された暗黙のcanon候補を明示する。
+4. Review AIが`novel-canon-gate`や`novel-continuity-audit`で確認する。
+5. レビュー結果を`novels/<slug>/reviews/`に保存する。
+6. 人間がaccept / revise / rejectを決める。
+7. acceptの場合のみ、`decisions.md`へ採用判断を書いてcanonへmergeする。
+
+## 同梱されているAI用ファイル
+
+- `AGENTS.md`: Codexなど複数AIで共有する基本規約
+- `CLAUDE.md`: Claude Code用の入口。`AGENTS.md`と`.claude/rules/`を読み込む
+- `.claude/rules/`: Claude Code向けの分割ルール
+- `.claude/skills/`: Claude Code向けの作業手順
+- `.claude/agents/`: Claude Code向けのsubagents
+- `.claude/commands/`: Claude Code向けのプロジェクトコマンド
+- `.agents/skills/`: Codex向けskills
+- `scripts/`: ブランチ検査、作品初期化、proposal作成、skill同期など
+
+## Claude Codeでの使い方
+
+Claude Codeを使う場合は、このリポジトリ直下で起動してください。`CLAUDE.md`が`AGENTS.md`とrulesを読み込みます。
+
+よく使う流れ:
+
+```text
+/novel-proposal-plan my-novel の第1章草稿を作る計画を立てて
+```
+
+```text
+novel-canon-gate skillを使って、このproposalをmy-novel/canonへmergeしてよいか確認して
+```
+
+Claude Codeのhooksにより、編集後に`scripts/check_branch.py`が走る設定になっています。mainで作品本文を編集しているなどの危険な状態を検知します。
+
+## Codexでの使い方
+
+Codexは`AGENTS.md`と`.agents/skills/`を参照する想定です。
+
+Claude用skillsとCodex用skillsを同期したい場合:
+
+```bash
+uv run python scripts/sync_skills.py
+```
+
+## チェックスクリプト
+
+### ブランチ検査
+
+```bash
+uv run python scripts/check_branch.py
+```
+
+確認すること:
+
+- mainで`novels/<slug>/`配下の作品ファイルを編集していないか
+- 作品ファイルの変更ブランチが`<slug>/...`で始まっているか
+- proposalブランチが`<slug>/canon`を基点にできているか
+- 複数作品を同じブランチで同時編集していないか
+
+### 必須ファイル検査
+
+```bash
+uv run python scripts/check_required_files.py my-novel
+```
+
+### canonとの差分要約
+
+```bash
+uv run python scripts/canon_diff_summary.py my-novel
+```
+
+## 運用メモ
+
+- AIに本文を書かせる前に、`theme.md`、`readertype.md`、`writingstyle.md`を必ず埋めてください。
+- AIは世界設定とプロットを増やしがちです。新しい事実は必ず「canon候補」として分離してください。
+- 本文中にレビューコメントを混ぜないでください。レビューは`reviews/`へ置きます。
+- 採用された判断は`decisions.md`へ記録してください。
+- 大きな変更は小さなproposalに分けてください。

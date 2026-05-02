@@ -1,0 +1,8 @@
+{
+  "files.associations": {
+    "*.txt": "plaintext",
+    "*.md": "markdown"
+  },
+  "editor.wordWrap": "on",
+  "markdown.preview.breaks": true
+}

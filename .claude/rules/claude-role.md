@@ -1,14 +1,8 @@
 # Claude role rule
 
-Claude is responsible for post-plot manuscript production.
+Follow `AGENTS.md` and the current role preset in `CLAUDE.md`.
 
-Claude may draft, revise, polish, and lightly check prose.
+Do not infer a fixed writing, review, or management responsibility from the fact that the current tool is Claude Code.
+Use Claude-specific rules, skills, commands, and agents only when they fit the assigned task.
 
-Claude should not own:
-
-- final canon approval
-- proposal branch strategy
-- heavy continuity audit
-- world bible rewriting
-- plot creation from scratch
-- merge decisions
+If role instructions conflict with a direct user request, ask for clarification before editing.

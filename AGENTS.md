@@ -5,6 +5,9 @@
 This repository is an AI-assisted novel writing workspace.
 The goal is to grow each novel's canon safely through proposal branches.
 
+Follow the role assigned by the user or by the current role preset.
+These rules define safe novel work, not tool ownership.
+
 Use Japanese by default unless the user asks otherwise.
 
 ## Non-negotiable rules
@@ -20,6 +23,12 @@ Use Japanese by default unless the user asks otherwise.
 - If one AI drafted the proposal, another AI should review it before merge whenever practical.
 - Never present invented facts as established canon. Label uncertain facts as proposals or open questions.
 - Do not put private user preferences, secrets, API keys, or machine-specific settings into committed files.
+
+## Current role preset
+
+<!-- BEGIN AI ROLE PRESET -->
+No role preset is applied. Follow the user's explicit task and the repository rules.
+<!-- END AI ROLE PRESET -->
 
 ## Branch naming
 

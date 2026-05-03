@@ -2,6 +2,10 @@
 
 VSCode、git、Claude Code、CodexなどのAIエージェントを使って、小説の設定・プロット・本文を安全に育てるための作業環境です。
 
+このテンプレートはClaude専用でもCodex専用でもありません。
+使用者が、Claude、Codex、人間のどれに管理・設計・執筆・レビューを任せるかを自由に決められるようにしています。
+同梱されている指示ファイル、role preset、skillsは担当を固定するものではなく、任せたい作業を安全に進めるための部品です。
+
 このテンプレートの基本思想は次の一文です。
 
 > mainは環境、canonは真実、proposalは仮説、skillsは手順、subagentsは担当、reviewsは検問、decisionsは記憶。
@@ -93,20 +97,69 @@ novels/<novel-slug>/
 6. 人間がaccept / revise / rejectを決める。
 7. acceptの場合のみ、`decisions.md`へ採用判断を書いてcanonへmergeする。
 
+## AI運用モード
+
+Claude、Codex、人間の担当範囲はプロジェクトごとに決めてください。
+次はすべて有効な運用例です。
+
+| モード | 例 |
+|---|---|
+| Claude単独 | Claude Codeにproposal作成、設定、プロット、本文、レビュー補助まで任せる |
+| Codex単独 | Codex CLIにブランチ管理、設計、本文、監査、レビュー補助まで任せる |
+| Claude + Codex併用 | 片方が草稿を作り、もう片方が監査・レビュー・改稿を行う |
+| 担当分離 | Codexを管理・設計・監査寄り、Claudeを本文・文体・読者反応寄りに使う |
+
+「Codexが管理、Claudeが本文」は推奨しやすいプリセットの一例です。
+このテンプレートはその分担を強制しません。
+どのAIにどの工程を任せる場合でも、`AGENTS.md`のcanon/proposal/review/decisionsの規約を共通ルールとして扱ってください。
+
+## AI担当の切り替え
+
+`AGENTS.md`と`CLAUDE.md`は、役割そのものではなく各ツールが読む入口です。
+担当は`templates/ai-roles/`のrole presetを使って差し替えられます。
+
+利用できるrole preset:
+
+- `manager`: ブランチ、proposal、差分、merge準備
+- `planner`: 構想、世界設定、キャラクター、プロット
+- `writer`: 本文草稿、改稿、文体調整
+- `reviewer`: canon監査、continuity、レビュー
+- `allrounder`: 1つのAIに一通り任せる
+- `none`: role presetを外し、都度ユーザー指示で動かす
+
+例:
+
+```bash
+python scripts/set_ai_roles.py --codex manager,reviewer --claude writer
+python scripts/set_ai_roles.py --codex writer --claude manager,reviewer
+python scripts/set_ai_roles.py --codex allrounder --claude none
+python scripts/set_ai_roles.py --claude allrounder --codex none
+```
+
+このスクリプトは`AGENTS.md`と`CLAUDE.md`内のrole presetブロックだけを書き換えます。
+本文、canon、proposal、skills本体は変更しません。
+
 ## 同梱されているAI用ファイル
 
-- `AGENTS.md`: Codexなど複数AIで共有する基本規約
-- `CLAUDE.md`: Claude Code用の入口。`AGENTS.md`と`.claude/rules/`を読み込む
+- `AGENTS.md`: CodexやAGENTS対応AIが読む入口。共通規約と現在のrole presetを含む
+- `CLAUDE.md`: Claude Code用の入口。共通規約を読み込み、現在のrole presetを含む
+- `templates/ai-roles/`: AIに割り当てる役割プリセット
+- `scripts/set_ai_roles.py`: `AGENTS.md` / `CLAUDE.md`へrole presetを適用する補助スクリプト
 - `.claude/rules/`: Claude Code向けの分割ルール
 - `.claude/skills/`: Claude Code向けの作業手順
 - `.claude/agents/`: Claude Code向けのsubagents
 - `.claude/commands/`: Claude Code向けのプロジェクトコマンド
-- `.agents/skills/`: Codex向けskills
+- `.claude-disabled/`: Claudeにも管理・監査を任せたい場合の追加ルール、commands、agents、skills候補
+- `.agents/skills/`: Codexが参照する標準skills
 - `scripts/`: ブランチ検査、作品初期化、proposal作成、skill同期など
 
 ## Claude Codeでの使い方
 
 Claude Codeを使う場合は、このリポジトリ直下で起動してください。`CLAUDE.md`が`AGENTS.md`とrulesを読み込みます。
+
+同梱状態の`CLAUDE.md`には`writer` role presetが入っています。
+Claudeに管理、プロット、canon監査まで任せたい場合は、`scripts/set_ai_roles.py`でrole presetを切り替えてください。
+`.claude-disabled/`には、Claudeに管理・監査を任せる運用へ広げるときの追加素材候補を置いています。
 
 よく使う流れ:
 
@@ -123,6 +176,8 @@ Claude Codeのhooksにより、編集後に`scripts/check_branch.py`が走る設
 ## Codexでの使い方
 
 Codexは`AGENTS.md`と`.agents/skills/`を参照する想定です。
+同梱状態の`AGENTS.md`にはrole presetを入れていません。
+Codexに本文、管理、レビューなどを任せたい場合は、`scripts/set_ai_roles.py`で`AGENTS.md`へrole presetを適用してください。
 
 Claude用skillsとCodex用skillsを同期したい場合:
 

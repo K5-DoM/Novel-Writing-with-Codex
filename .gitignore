@@ -25,6 +25,7 @@ venv/
 *.bak
 *.swp
 *.swo
+tests/.tmp/
 
 # Generated review scratch files
 scratch/
